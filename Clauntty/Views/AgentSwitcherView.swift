@@ -444,7 +444,9 @@ struct AgentSwitcherView: View {
             }
             if let window = viewedImages {
                 viewedImages = nil
+                let source = sessionManager.windowImages[window]?.source
                 clearImages(window)
+                showSender(of: window, source: source)
             }
         }) { open in
             ImageViewerView(content: Binding(
@@ -946,6 +948,25 @@ struct AgentSwitcherView: View {
     private func clearImages(_ windowId: UUID) {
         if openImages?.id == windowId { openImages = nil }
         withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { sessionManager.windowImages[windowId] = nil }
+    }
+
+    /// The images just closed were opened from another window, the overview or a
+    /// notification: be in the pane that sent them, so what's typed next goes to it. Not
+    /// when they open: its keyboard would come up over the viewer.
+    private func showSender(of window: UUID, source: UUID?) {
+        let sender = source.flatMap { id in sessionManager.sessions.first { $0.id == id } }
+        if let sender, let paneId = sender.pane?.paneId, sender.groupId == window {
+            if focused == window, sessionManager.activeSession?.id == sender.id { return }
+            // Its pane in the window, then the window: `onChange(of: activeTab)` while
+            // typing, `openTapped` from the overview
+            sessionManager.showPane(paneId)
+            return
+        }
+        // A plain tab, or the pane that sent them is gone: the window
+        guard focused != window, let target = windows.firstIndex(where: { $0.id == window }),
+              case .terminal(let session) = windows[target] else { return }
+        sessionManager.switchTo(session)
+        sessionManager.openPaneSession = session.id
     }
 
     // MARK: Actions
