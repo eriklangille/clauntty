@@ -1265,10 +1265,12 @@ class Session: ObservableObject, Identifiable {
         return false
     }
 
-    /// How many different "[Image #N]" are in terminal output
+    /// How many different "[Image #N]" are in terminal output. Claude Code skips cells that
+    /// are already blank, so the space is often a cursor move (`[Image\e[21G#2]`): any
+    /// escape sequences in between count as the space.
     nonisolated static func imageMarkerCount(in output: Data) -> Int {
         let text = String(decoding: output, as: UTF8.self)
-        return Set(text.matches(of: /\[Image #(\d+)\]/).map { $0.output.1 }).count
+        return Set(text.matches(of: /\[Image(?: |\x{1b}\[[0-9;?]*[ -\/]*[@-~])+#(\d+)\]/).map { $0.output.1 }).count
     }
 
     /// A chat message's text for images sent with notes: the note alone for one image,
@@ -1279,14 +1281,17 @@ class Session: ObservableObject, Identifiable {
         return notes.enumerated().compactMap { $1.isEmpty ? nil : "Image \($0 + 1): \($1)" }.joined(separator: "\n")
     }
 
-    /// Upload an image to the remote server for pasting (e.g., into Claude Code)
+    /// Upload an image to the remote server for pasting (e.g., into Claude Code), at the
+    /// size Claude takes it (`ChatSession.encode`, off the main thread): a full-size phone
+    /// screenshot took seconds to encode and send, only for Claude to scale it down
     /// - Returns: The image's path on the remote host, or nil if the upload failed
     func uploadImage(_ image: PlatformImage) async -> String? {
-        guard let imageData = image.platformPNGData() else {
-            Logger.clauntty.error("Session \(self.id.uuidString.prefix(8)): failed to convert image to PNG")
+        nonisolated(unsafe) let image = image
+        guard let encoded = await Task.detached(priority: .userInitiated, operation: { ChatSession.encode(image) }).value else {
+            Logger.clauntty.error("Session \(self.id.uuidString.prefix(8)): failed to encode image")
             return nil
         }
-        return await uploadPaste(imageData, ext: "png")
+        return await uploadPaste(encoded.data, ext: encoded.ext)
     }
 
     /// Upload an encoded image to `/tmp/clauntty-paste-<id>.<ext>` on the remote host
