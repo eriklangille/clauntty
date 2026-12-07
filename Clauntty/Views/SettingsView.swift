@@ -217,7 +217,7 @@ struct SettingsView: View {
                 HStack {
                     Label("Enable Voice Input", systemImage: "mic.fill")
                     Spacer()
-                    Text("~800 MB")
+                    Text("~480 MB")
                         .foregroundColor(.secondary)
                 }
             }
@@ -229,7 +229,7 @@ struct SettingsView: View {
                 }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("This will download approximately 800 MB of data for on-device speech recognition. The model runs entirely on your device for privacy.")
+                Text("This will download approximately 480 MB of data for on-device speech recognition. The model runs entirely on your device for privacy.")
             }
 
         case .downloading(let progress):

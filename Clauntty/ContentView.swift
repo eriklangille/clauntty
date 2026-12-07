@@ -94,7 +94,7 @@ struct ContentView: View {
       }
       Button("Cancel", role: .cancel) {}
     } message: {
-      Text("This will download approximately 800 MB of data for on-device speech recognition. The model runs entirely on your device for privacy.")
+      Text("This will download approximately 480 MB of data for on-device speech recognition. The model runs entirely on your device for privacy.")
     }
     .alert(
       "Allow Code Signing on \(sessionManager.spawndOffer?.hostName ?? "This Mac")?",

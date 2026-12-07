@@ -56,33 +56,15 @@ final class SpeechManager: ObservableObject {
     /// Called when transcription completes with the recognized text
     var onTranscriptionComplete: ((String) -> Void)?
 
-    // MARK: - Persistence Keys
-
-    private let modelDownloadedKey = "speechModelDownloaded"
-
     // MARK: - Init
 
     private init() {
-        // Check if model exists - either via UserDefaults flag OR cached files on disk
-        // (cache may persist across reinstalls even when UserDefaults is cleared)
-        if UserDefaults.standard.bool(forKey: modelDownloadedKey) || modelCacheExists() {
-            // Model may be available, try to load it
+        // The files outlive a launch, so they say whether there's a model to load
+        if AsrModels.modelsExist(at: modelDirectory, version: .v3) {
             Task {
                 await loadModelIfAvailable()
             }
         }
-    }
-
-    /// Check if model cache files exist on disk (rough check based on directory size)
-    private func modelCacheExists() -> Bool {
-        guard let cacheDir = getCacheDirectory() else { return false }
-        let size = directorySize(at: cacheDir)
-        // If cache has substantial data (>100MB), models likely exist
-        let exists = size > 100_000_000
-        if exists {
-            Logger.clauntty.debugOnly("SpeechManager: Found existing cache (\(size / 1_000_000)MB)")
-        }
-        return exists
     }
 
     // MARK: - Model Management
@@ -99,21 +81,25 @@ final class SpeechManager: ObservableObject {
             self.asrManager = manager
 
             self.modelState = .ready
-            UserDefaults.standard.set(true, forKey: modelDownloadedKey)
             Logger.clauntty.debugOnly("SpeechManager: Models loaded successfully")
         } catch {
             Logger.clauntty.error("SpeechManager: Failed to load models: \(error)")
             self.modelState = .notDownloaded
-            UserDefaults.standard.set(false, forKey: modelDownloadedKey)
         }
     }
 
-    // Expected model size in bytes (~800MB for v3)
-    private let expectedModelSize: Int64 = 800_000_000
+    /// What FluidAudio downloads for v3, in bytes (the encoder is 445 MB of it)
+    private let expectedModelSize: Int64 = 484_000_000
 
-    /// Download the speech model (called after user consent)
+    /// Where FluidAudio keeps the model (in Application Support)
+    private let modelDirectory = AsrModels.defaultCacheDirectory(for: .v3)
+
+    /// Download the speech model (called after user consent, and to retry a failed download)
     func downloadModel() async {
-        guard case .notDownloaded = modelState else { return }
+        switch modelState {
+        case .notDownloaded, .failed: break
+        case .downloading, .ready: return
+        }
 
         modelState = .downloading(0)
         Logger.clauntty.debugOnly("SpeechManager: Starting model download...")
@@ -134,7 +120,6 @@ final class SpeechManager: ObservableObject {
             self.asrManager = manager
 
             modelState = .ready
-            UserDefaults.standard.set(true, forKey: modelDownloadedKey)
             Logger.clauntty.debugOnly("SpeechManager: Model download complete")
         } catch {
             progressTask.cancel()
@@ -143,34 +128,24 @@ final class SpeechManager: ObservableObject {
         }
     }
 
-    /// Monitor download progress by checking cache directory size
+    /// Follow the download: the files in place, and what has arrived of the one on its way.
+    /// FluidAudio moves a file into place only once it's whole, and one file is most of the model.
     private func monitorDownloadProgress() async {
-        let cacheDir = getCacheDirectory()
-        Logger.clauntty.debugOnly("SpeechManager: Monitoring cache at \(cacheDir?.path ?? "unknown")")
-
+        var progress: Float = 0
         while !Task.isCancelled {
-            if let cacheDir = cacheDir {
-                let currentSize = directorySize(at: cacheDir)
-                let progress = min(Float(currentSize) / Float(expectedModelSize), 0.95) // Cap at 95% until complete
-                modelState = .downloading(progress)
-                Logger.clauntty.debugOnly("SpeechManager: Download progress: \(Int(progress * 100))% (\(currentSize / 1_000_000)MB)")
-            }
+            let arriving = await DownloadUtils.sharedSession.allTasks
+                .filter { $0 is URLSessionDownloadTask }
+                .reduce(Int64(0)) { $0 + $1.countOfBytesReceived }
+            // Cancelled while waiting: the download is over, and its state is set
+            guard !Task.isCancelled else { return }
+            let received = directorySize(at: modelDirectory) + arriving
+            // Never back (a file between arriving and in place counts as neither), and 95% at
+            // most until the model is loaded
+            progress = max(progress, min(Float(received) / Float(expectedModelSize), 0.95))
+            modelState = .downloading(progress)
+            Logger.clauntty.debugOnly("SpeechManager: Download progress: \(Int(progress * 100))% (\(received / 1_000_000)MB)")
             try? await Task.sleep(nanoseconds: 500_000_000) // Check every 0.5s
         }
-    }
-
-    /// Get FluidAudio's cache directory
-    private func getCacheDirectory() -> URL? {
-        // FluidAudio caches to HuggingFace hub cache location
-        // On iOS: ~/Library/Caches/huggingface/hub/
-        let cacheBase = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
-        let hfCache = cacheBase?.appendingPathComponent("huggingface/hub")
-
-        // If HF cache doesn't exist yet, fall back to general caches
-        if let hfCache = hfCache, FileManager.default.fileExists(atPath: hfCache.path) {
-            return hfCache
-        }
-        return cacheBase
     }
 
     /// Calculate total size of directory recursively
@@ -199,12 +174,13 @@ final class SpeechManager: ObservableObject {
         asrManager = nil
         asrModels = nil
         modelState = .notDownloaded
-        UserDefaults.standard.set(false, forKey: modelDownloadedKey)
 
-        // TODO: Actually delete cached model files from disk
-        // FluidAudio caches to ~/.cache/fluidaudio/ on macOS
-        // On iOS it would be in the app's cache directory
-
+        do {
+            try FileManager.default.removeItem(at: modelDirectory)
+        } catch {
+            Logger.clauntty.error("SpeechManager: Failed to delete model files: \(error)")
+            return
+        }
         Logger.clauntty.debugOnly("SpeechManager: Model deleted")
     }
 
