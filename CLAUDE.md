@@ -702,9 +702,9 @@ that script and rerun it (`python3 scripts/gen-mac-project.py`). Don't hand-edit
   quarantine flag, so Gatekeeper doesn't check it. Each Release's build number is the commit
   count, and the install command re-registers the app (`lsregister -f`): with the same number,
   the Dock kept showing the old icon after the icon changed.
-- **Icon:** drawn in `design/AppIcon.svg`. `scripts/render-icon.sh` renders it into the iOS
-  `AppIcon.png`, then the Mac sizes (the same icon in the macOS grid) with
-  `make-mac-icon.swift`. Edit the SVG, not the PNGs.
+- **Icon:** Edit `design/AppIcon.svg` for both iOS and Mac.
+  Run `scripts/render-icon.sh ios` or `scripts/render-icon.sh mac` to regenerate that platform.
+  Without an argument it renders both.
 - **Testing:** `scripts/mac.sh` is the counterpart of `sim.sh`: `run`, `shot`, `click`, `drag`,
   `scroll`, `type`, `key cmd+t`, `size W H`, `logs`. Input and screenshots go through
   mac-driver (sim-stream repo), which holds Screen Recording and Accessibility; it refuses

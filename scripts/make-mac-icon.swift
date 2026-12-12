@@ -1,14 +1,11 @@
-// The Mac app's icon from the iOS one: iOS masks a full-bleed square itself, macOS
-// wants the shape drawn, so the iOS image goes into the macOS grid (an 824pt rounded
+// Run scripts/render-icon.sh mac to supply the rendered Mac artwork.
+// macOS wants the shape drawn, so the rendered artwork goes into the macOS grid (an 824pt rounded
 // square in a 1024pt canvas, with a shadow) at every size the Mac uses.
-//
-//   swift scripts/make-mac-icon.swift
-//
-// Rerun after changing Clauntty/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png.
-
 import AppKit
 
-let source = "Clauntty/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
+guard let source = CommandLine.arguments.dropFirst().first else {
+    fatalError("Run scripts/render-icon.sh mac")
+}
 let catalog = "ClaunttyMac/Assets.xcassets"
 let iconSet = "\(catalog)/AppIcon.appiconset"
 
