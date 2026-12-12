@@ -354,6 +354,8 @@ class TerminalSurfaceView: UIView, ObservableObject, UIKeyInput, UITextInputTrai
         guard accessoryBar.superview == nil else { return }
 
         accessoryBar.translatesAutoresizingMaskIntoConstraints = false
+        // Above every SwiftUI view, the launch animation too: invisible until that's over
+        accessoryBar.alpha = MonitorLaunch.isPlaying ? 0 : 1
         window.addSubview(accessoryBar)
 
         accessoryBarBottomConstraint = accessoryBar.bottomAnchor.constraint(equalTo: window.bottomAnchor, constant: -8)
@@ -474,6 +476,14 @@ class TerminalSurfaceView: UIView, ObservableObject, UIKeyInput, UITextInputTrai
             queue: .main
         ) { [weak self] _ in
             self?.updateSpeechModelState()
+        }
+
+        NotificationCenter.default.addObserver(
+            forName: .launchAnimationFinished,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            UIView.animate(withDuration: 0.2) { self?.accessoryBar.alpha = 1 }
         }
 
         // Listen for global hide notification (when switching to web tab or tab selector)

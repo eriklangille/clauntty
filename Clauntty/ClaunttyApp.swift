@@ -344,6 +344,8 @@ struct AppContentView: View {
 
     var body: some View {
         ContentView()
+            // Only the UI waits for the launch animation; what's below runs from the start
+            .modifier(MonitorLaunch())
             .onAppear {
                 // Load persisted tabs on first appear
                 if !hasLoadedPersistedTabs {

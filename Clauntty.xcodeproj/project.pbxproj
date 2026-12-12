@@ -50,6 +50,7 @@
 		AC000000000000000000000E /* ChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC100000000000000000000E /* ChatView.swift */; };
 		AC000000000000000000000F /* DictationButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC100000000000000000000F /* DictationButton.swift */; };
 		5C1A7E2B9D3F4A6B8C0D1E2F /* PillMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D2B8F3C0E4A5B7C9D1E2F30 /* PillMenu.swift */; };
+		C000AA09 /* Launch.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C100AA09 /* Launch.xcassets */; };
 		C0000009 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C1000009 /* Assets.xcassets */; };
 		C0000010 /* GhosttyApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000010 /* GhosttyApp.swift */; };
 		C0000011 /* GhosttyBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000011 /* GhosttyBridge.swift */; };
@@ -70,6 +71,7 @@
 		AC0000000000000000000005 /* Review.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1000000000000000000005 /* Review.swift */; };
 		AC0000000000000000000003 /* PaneModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1000000000000000000003 /* PaneModels.swift */; };
 		AC0000000000000000000001 /* Platform.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1000000000000000000001 /* Platform.swift */; };
+		AC000000000000000000AA04 /* MonitorLaunch.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC100000000000000000AA04 /* MonitorLaunch.swift */; };
 		AC0000000000000000000004 /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1000000000000000000004 /* Haptics.swift */; };
 		AC0000000000000000000002 /* Log.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1000000000000000000002 /* Log.swift */; };
 		C0000017 /* SessionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000017 /* SessionManager.swift */; };
@@ -173,6 +175,7 @@
 		AC100000000000000000000E /* ChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatView.swift; sourceTree = "<group>"; };
 		AC100000000000000000000F /* DictationButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationButton.swift; sourceTree = "<group>"; };
 		6D2B8F3C0E4A5B7C9D1E2F30 /* PillMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PillMenu.swift; sourceTree = "<group>"; };
+		C100AA09 /* Launch.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Launch.xcassets; sourceTree = "<group>"; };
 		C1000009 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		C1000010 /* GhosttyApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GhosttyApp.swift; sourceTree = "<group>"; };
 		C1000011 /* GhosttyBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GhosttyBridge.swift; sourceTree = "<group>"; };
@@ -193,6 +196,7 @@
 		AC1000000000000000000005 /* Review.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Review.swift; sourceTree = "<group>"; };
 		AC1000000000000000000003 /* PaneModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaneModels.swift; sourceTree = "<group>"; };
 		AC1000000000000000000001 /* Platform.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Platform.swift; sourceTree = "<group>"; };
+		AC100000000000000000AA04 /* MonitorLaunch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonitorLaunch.swift; sourceTree = "<group>"; };
 		AC1000000000000000000004 /* Haptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Haptics.swift; sourceTree = "<group>"; };
 		AC1000000000000000000002 /* Log.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Log.swift; sourceTree = "<group>"; };
 		C1000017 /* SessionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionManager.swift; sourceTree = "<group>"; };
@@ -349,6 +353,8 @@
 				B2C48404F3C2AD63C8301557 /* Theme */,
 				7A200001 /* Tailscale */,
 				AC1000000000000000000001 /* Platform.swift */,
+				AC100000000000000000AA04 /* MonitorLaunch.swift */,
+				C100AA09 /* Launch.xcassets */,
 				AC1000000000000000000004 /* Haptics.swift */,
 				AC1000000000000000000002 /* Log.swift */,
 			);
@@ -632,6 +638,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C000AA09 /* Launch.xcassets in Resources */,
 				C0000009 /* Assets.xcassets in Resources */,
 				C0000022 /* rtach in Resources */,
 				80EDB74F6E178CE8B64DDA99 /* Themes in Resources */,
@@ -700,6 +707,7 @@
 				AC0000000000000000000005 /* Review.swift in Sources */,
 				AC0000000000000000000003 /* PaneModels.swift in Sources */,
 				AC0000000000000000000001 /* Platform.swift in Sources */,
+				AC000000000000000000AA04 /* MonitorLaunch.swift in Sources */,
 				AC0000000000000000000004 /* Haptics.swift in Sources */,
 				AC0000000000000000000002 /* Log.swift in Sources */,
 				C0000017 /* SessionManager.swift in Sources */,
@@ -937,7 +945,6 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Clauntty;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -968,7 +975,6 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Clauntty;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (
