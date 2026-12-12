@@ -696,7 +696,12 @@ final class VoiceAgent: ObservableObject {
         }
         guard let state = sessionManager?.paneStates[pane.id] else { return entry }
         if state.hasAgent {
-            entry["runs"] = state.agent == "claude" ? "Claude Code" : state.agent == "antigravity" ? "Antigravity CLI (agy)" : state.agent
+            switch state.agent {
+            case "claude": entry["runs"] = "Claude Code"
+            case "antigravity": entry["runs"] = "Antigravity CLI (agy)"
+            case "codex": entry["runs"] = "Codex"
+            default: entry["runs"] = state.agent
+            }
             entry["status"] = Self.statusText(state)
             if let task = state.task, !task.isEmpty { entry["last_prompt"] = task }
         } else {

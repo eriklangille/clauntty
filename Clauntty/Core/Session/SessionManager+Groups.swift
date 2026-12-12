@@ -125,6 +125,7 @@ extension SessionManager {
             // (any other title is the shell's). Until it does ("Claude Code"), the last
             // prompt the user sent it.
             let task = state.task.flatMap { $0.isEmpty ? nil : $0 }
+            if state.agent == "codex" { return task ?? "Codex" }
             let title = state.title ?? ""
             guard let first = title.unicodeScalars.first, !first.properties.isAlphabetic, !CharacterSet.alphanumerics.contains(first),
                   first.value >= 0x2000 else { return task ?? state.agent ?? "agent" }

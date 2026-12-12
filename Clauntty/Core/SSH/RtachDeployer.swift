@@ -127,7 +127,7 @@ class RtachDeployer {
     /// 2.8.0 - request_history: history paged backwards by stream position, line-aligned, without alternate-screen output
     /// 2.8.2 - Fix: restore mouse/bracketed-paste/focus/cursor-key modes on attach (TUI stopped taking clicks after reconnect)
     /// 2.9.0 - `clauntty` command (open/forward/tab/show/status) reaching the active session from any shell; exits on SIGTERM
-    static let expectedVersion = "2.41.1"
+    static let expectedVersion = "2.43.0"
 
     /// Unique client ID for this app instance (prevents duplicate connections from same device)
     /// Generated once and stored in UserDefaults - no device info leaves the app
@@ -327,6 +327,7 @@ class RtachDeployer {
         } catch {
             Logger.clauntty.warning("RtachDeployer: helper scripts or hook failed: \(error.localizedDescription)")
         }
+        await deployCodexHooks()
         // Running sessions move to this rtach without ending (first, so the binaries
         // they leave are cleaned up below)
         await upgradeSessions()
@@ -659,7 +660,59 @@ printf '\033[H\033[2J\033[3J'
         }
     }
 
-    /// Write Claude settings to remote server
+    // MARK: - Codex
+
+    // Codex asks the user to trust these commands in /hooks. Leave its trust store
+    // and config.toml (including any existing notify command) alone.
+    static func addingCodexHooks(to settings: [String: Any]) -> [String: Any]? {
+        let command = "~/.clauntty/bin/clauntty agent-state --agent codex"
+        let events = [
+            "SessionStart": "idle", "UserPromptSubmit": "working",
+            "PreToolUse": "working", "PermissionRequest": "blocked",
+            "PostToolUse": "unblock", "Stop": "done",
+            "Interrupt": "idle", "SessionEnd": "end",
+        ]
+        guard var hooks = (settings["hooks"] ?? [:]) as? [String: Any] else { return nil }
+        for (event, state) in events {
+            guard var groups = (hooks[event] ?? []) as? [[String: Any]] else { return nil }
+            // Keep other integrations, including commands sharing a matcher group.
+            for index in groups.indices.reversed() {
+                guard let handlers = groups[index]["hooks"] as? [[String: Any]] else { return nil }
+                let kept = handlers.filter { !(($0["command"] as? String)?.hasPrefix(command + " ") ?? false) }
+                if kept.count == handlers.count { continue }
+                if kept.isEmpty { groups.remove(at: index) }
+                else { groups[index]["hooks"] = kept }
+            }
+            groups.append(["hooks": [["type": "command", "command": "\(command) \(state)"]]])
+            hooks[event] = groups
+        }
+        var result = settings
+        result["hooks"] = hooks
+        return result
+    }
+
+    private func deployCodexHooks() async {
+        let path = "~/.codex/hooks.json"
+        do {
+            // Don't replace a symlink managed by a dotfiles tool or an unreadable file.
+            let data = try await connection.executeCommandData("""
+                if [ -d ~/.codex ] && [ ! -L \(path) ]; then
+                    if [ ! -e \(path) ]; then echo '{}'
+                    elif [ -f \(path) ]; then cat \(path)
+                    fi
+                fi
+                """)
+            guard !data.isEmpty,
+                  let settings = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let updated = Self.addingCodexHooks(to: settings),
+                  !Self.sameJSON(settings, updated) else { return }
+            try await writeJSONObject(updated, to: path)
+            Logger.clauntty.debugOnly("RtachDeployer: Codex hooks deployed, review with /hooks")
+        } catch {
+            Logger.clauntty.warning("RtachDeployer: Codex hooks failed: \(error.localizedDescription)")
+        }
+    }
+
     // MARK: - Antigravity
 
     static let antigravityDir = "~/.gemini/antigravity-cli"
