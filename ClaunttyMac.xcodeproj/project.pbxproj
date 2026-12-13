@@ -29,6 +29,8 @@
 		AC0000000000000000000012 /* Exceptions for "Clauntty/Core" folder in "ClaunttyMac" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				"Launch.xcassets",
+				"MonitorLaunch.swift",
 				"Notifications/NotificationManager.swift",
 				"Notifications/PushNotifications.swift",
 				"Power/PowerManager.swift",

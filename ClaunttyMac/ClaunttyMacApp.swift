@@ -21,7 +21,6 @@ struct ClaunttyMacApp: App {
             Group {
                 if let views = ghostty.terminalViews {
                     MainView(views: views)
-                        .modifier(MonitorLaunch())
                 } else {
                     Text("Ghostty failed to start")
                 }

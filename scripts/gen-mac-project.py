@@ -20,6 +20,8 @@ MAC_EXCLUDED = [
     "Speech",
     "Tailscale",
     "Voice",
+    "Launch.xcassets",
+    "MonitorLaunch.swift",
     "Terminal/GhosttyApp.swift",
     "Terminal/GhosttyBridge.swift",
     "Terminal/TerminalSurface.swift",
@@ -49,7 +51,8 @@ def excluded_files():
     out = []
     for entry in MAC_EXCLUDED:
         path = os.path.join(core, entry)
-        if os.path.isdir(path):
+        # An asset catalog is one item to Xcode, not a folder of files
+        if os.path.isdir(path) and not entry.endswith(".xcassets"):
             for dirpath, _, files in os.walk(path):
                 for f in files:
                     out.append(os.path.relpath(os.path.join(dirpath, f), core))
