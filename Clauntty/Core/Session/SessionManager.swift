@@ -1445,7 +1445,7 @@ class SessionManager: ObservableObject {
                 let video = ImageViewerContent.Item.isVideo(name)
                 let data = try await session.downloadFile(path, maxBytes: video ? Self.maxVideoBytes : Self.maxImageBytes)
                 if data.isEmpty {
-                    images.append(.init(name: name, error: "File not found or empty"))
+                    images.append(.init(name: name, error: await session.emptyDownloadReason(path)))
                 } else if video {
                     images.append(await videoItem(name: name, data: data, window: window))
                 } else if let item = ImageViewerContent.Item.image(name: name, data: data) {

@@ -127,7 +127,7 @@ class RtachDeployer {
     /// 2.8.0 - request_history: history paged backwards by stream position, line-aligned, without alternate-screen output
     /// 2.8.2 - Fix: restore mouse/bracketed-paste/focus/cursor-key modes on attach (TUI stopped taking clicks after reconnect)
     /// 2.9.0 - `clauntty` command (open/forward/tab/show/status) reaching the active session from any shell; exits on SIGTERM
-    static let expectedVersion = "2.43.1"
+    static let expectedVersion = "2.44.0"
 
     /// Unique client ID for this app instance (prevents duplicate connections from same device)
     /// Generated once and stored in UserDefaults - no device info leaves the app
@@ -438,9 +438,13 @@ class RtachDeployer {
 
     /// Files dropped on a pane a week ago or more (`Session.placeFiles`): a folder per
     /// drop, dated by when it was made
+    /// Also copies `clauntty show` sent (rtach 2.44+, `~/.clauntty/shown/<id>/`) that are
+    /// past the inbox's 6h: the app deletes a copy once it shows it, and `show` prunes
+    /// old ones, but a host where `show` doesn't run again would keep the rest
     private func cleanupDrops() async {
         _ = try? await connection.executeCommand(
-            "find ~/\(Session.dropsPath) -mindepth 1 -maxdepth 1 -type d -mtime +7 -exec rm -rf {} + 2>/dev/null; true"
+            "find ~/\(Session.dropsPath) -mindepth 1 -maxdepth 1 -type d -mtime +7 -exec rm -rf {} + 2>/dev/null; "
+                + "find ~/.clauntty/shown -mindepth 1 -maxdepth 1 -type d -mmin +\(Int(ImageInbox.maxAge / 60)) -exec rm -rf {} + 2>/dev/null; true"
         )
     }
 

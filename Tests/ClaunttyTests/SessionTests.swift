@@ -468,7 +468,7 @@ final class SessionTests: XCTestCase {
     }
 
     func testInboxRemoveCommandSkipsInvalidIds() {
-        XCTAssertEqual(ImageInbox.removeCommand(["1-2-3", "x; rm -rf ~"]), "rm -f ~/.clauntty/inbox/1-2-3")
+        XCTAssertEqual(ImageInbox.removeCommand(["1-2-3", "x; rm -rf ~"]), "rm -rf ~/.clauntty/inbox/1-2-3 ~/.clauntty/shown/1-2-3")
         XCTAssertNil(ImageInbox.removeCommand(["bad"]))
     }
 }

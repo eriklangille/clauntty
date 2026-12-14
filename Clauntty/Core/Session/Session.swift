@@ -1421,6 +1421,23 @@ class Session: ObservableObject, Identifiable {
         return data
     }
 
+    /// Why a download came back empty: `head` says nothing about a file it can't read, and
+    /// on a Mac a login over SSH can't read ~/Desktop, ~/Documents or ~/Downloads unless
+    /// Remote Login has full disk access (rtach 2.44+ sends a copy elsewhere instead)
+    func emptyDownloadReason(_ path: String) async -> String {
+        let fallback = "File not found or empty"
+        guard let connection = sshConnection else { return fallback }
+        let quoted = "'" + path.replacingOccurrences(of: "'", with: "'\\''") + "'"
+        let script = #"sh -c 'if ! head -c 1 "$1" >/dev/null 2>&1; then if [ -e "$1" ]; then echo unreadable; else echo missing; fi; elif [ -s "$1" ]; then echo readable; else echo empty; fi' sh "#
+        let answer = (try? await connection.executeCommand(script + quoted))?.trimmingCharacters(in: .whitespacesAndNewlines)
+        switch answer {
+        case "missing": return "File not found"
+        case "empty": return "File is empty"
+        case "unreadable": return "Can't read it over SSH. On a Mac, ~/Desktop, ~/Documents and ~/Downloads are closed to SSH logins."
+        default: return fallback
+        }
+    }
+
     /// Entries waiting in the remote host's image inbox
     func listImageInbox() async throws -> [ImageInbox.Entry] {
         guard let connection = sshConnection else { throw SessionError.notConnected }
@@ -1891,7 +1908,8 @@ enum ImageInbox {
     static func removeCommand(_ ids: [String]) -> String? {
         let valid = ids.filter(isValidId)
         guard !valid.isEmpty else { return nil }
-        return "rm -f " + valid.map { "~/.clauntty/inbox/\($0)" }.joined(separator: " ")
+        // With the copy rtach 2.44+ sent (`~/.clauntty/shown/<id>/`)
+        return "rm -rf " + valid.map { "~/.clauntty/inbox/\($0) ~/.clauntty/shown/\($0)" }.joined(separator: " ")
     }
 
     /// `<unix ms>-<pid>-<index>`, all digits, so safe to put in a shell command
