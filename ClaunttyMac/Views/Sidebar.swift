@@ -608,32 +608,59 @@ struct WindowButtonsRoom: NSViewRepresentable {
 
     final class RoomView: NSView {
         var onMeasure: ((_ height: CGFloat, _ buttonsEnd: CGFloat) -> Void)?
-        private var watching: NSObjectProtocol?
+        private var watching: [NSObjectProtocol] = []
+        /// The windowed rows' height, kept for full screen
+        private var height: CGFloat?
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
+            watching.forEach(NotificationCenter.default.removeObserver)
+            watching = []
             guard let window else { return }
-            if window.toolbar == nil { window.toolbar = NSToolbar(identifier: "clauntty.buttons-room") }
-            window.toolbarStyle = .unifiedCompact
             measure()
             // AppKit places the buttons after the toolbar changes, and again on resizes
             // and full screen: measure each time they move
-            if let watching { NotificationCenter.default.removeObserver(watching) }
-            guard let close = window.standardWindowButton(.closeButton) else { return }
-            close.postsFrameChangedNotifications = true
-            watching = NotificationCenter.default.addObserver(forName: NSView.frameDidChangeNotification, object: close, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.measure() }
+            let center = NotificationCenter.default
+            var sources: [(NSNotification.Name, AnyObject)] = [(NSWindow.didResizeNotification, window),
+                                                              (NSWindow.didExitFullScreenNotification, window)]
+            if let close = window.standardWindowButton(.closeButton) {
+                close.postsFrameChangedNotifications = true
+                sources.append((NSView.frameDidChangeNotification, close))
+            }
+            for (name, object) in sources {
+                watching.append(center.addObserver(forName: name, object: object, queue: .main) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.measure() }
+                })
             }
         }
 
         /// Twice the close button's middle from the window's top, and the zoom button's
-        /// right edge
+        /// right edge. In full screen the toolbar goes: there AppKit puts it in a window of
+        /// its own over the top 40 pt, opaque, hiding the rows, and the buttons with it
+        /// (measured against this window, the rows came out half the screen tall). The rows
+        /// keep their windowed height and the sidebar toggle moves to the edge; the toolbar
+        /// comes back on the way out. Also for a window restored in full screen at launch.
         private func measure() {
-            guard let window, let close = window.standardWindowButton(.closeButton),
+            guard let window else { return }
+            if window.styleMask.contains(.fullScreen) {
+                // After this pass: dropped during window restoration, AppKit released the
+                // toolbar while it still had it (a crash at launch)
+                DispatchQueue.main.async { [weak self] in
+                    guard let self, let window = self.window, window.styleMask.contains(.fullScreen),
+                          window.toolbar != nil else { return }
+                    window.toolbar = nil
+                    self.onMeasure?(self.height ?? 38, 0)
+                }
+                return
+            }
+            if window.toolbar == nil { window.toolbar = NSToolbar(identifier: "clauntty.buttons-room") }
+            if window.toolbarStyle != .unifiedCompact { window.toolbarStyle = .unifiedCompact }
+            guard let close = window.standardWindowButton(.closeButton),
                   let zoom = window.standardWindowButton(.zoomButton) else { return }
             let middle = window.frame.height - close.convert(close.bounds, to: nil).midY
-            guard middle > 0 else { return }
-            onMeasure?((middle * 2).rounded(), zoom.convert(zoom.bounds, to: nil).maxX.rounded())
+            guard middle > 0, middle < 60 else { return }
+            height = (middle * 2).rounded()
+            onMeasure?(height!, zoom.convert(zoom.bounds, to: nil).maxX.rounded())
         }
     }
 }

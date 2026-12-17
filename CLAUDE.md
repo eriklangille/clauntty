@@ -557,7 +557,10 @@ that script and rerun it (`python3 scripts/gen-mac-project.py`). Don't hand-edit
   buttons' room): the pane title bars (and a web page's address bar) are the top of the
   window, `WindowState.titleBarHeight` (measured from the buttons by `WindowButtonsRoom`)
   to line up with them, and move the window through `WindowDragArea`. The sidebar's toggle
-  and + sit beside the window's buttons. Toggle the sidebar with
+  and + sit beside the window's buttons. In full screen the toolbar is dropped (AppKit draws it
+  opaque over the top rows there) and the toggle moves to the edge; it comes back on the way
+  out, and a window restored in full screen gets the same (deferred: dropped during
+  restoration, it crashed). Toggle the sidebar with
   `WindowState.toggleSidebar()`: it holds every terminal's size
   (`PaneHostView.holdResizes`) until the slide ends, so each resizes once.
 - **Pasting images:** Cmd+V, Ctrl+V (only with nothing but an image on the clipboard) and
