@@ -514,7 +514,9 @@ that script and rerun it (`python3 scripts/gen-mac-project.py`). Don't hand-edit
   signals that would give are sent by hand.
   So everything above the connection is unchanged, and the sessions are rtach's in this
   Mac's own ~/.clauntty, which the phone and the `clauntty` picker open too. Its pages
-  open localhost directly (no forward), and there's no spawnd offer.
+  open localhost directly (no forward). spawnd is installed without asking
+  (`installLocalSpawndIfNeeded`): macOS ends an app's processes when it quits, sessions it
+  started included, and spawnd's (launchd's) outlive it. Not with a scratch home.
 - **Sessions:** the shared `SessionManager` (workspaces, panes, reconnects) drives the
   sidebar; `TerminalViews` keeps one terminal view per session object.
 - **Splits:** the detail shows the whole tab the active pane is in, laid out from rtach's

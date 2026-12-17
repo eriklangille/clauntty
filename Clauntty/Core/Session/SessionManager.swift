@@ -301,12 +301,35 @@ class SessionManager: ObservableObject {
 
     /// Offer spawnd for a Mac host that doesn't have it, once per run
     func offerSpawndIfNeeded(_ deployer: RtachDeployer, config: SavedConnection) {
-        // The app is already in the desktop session, where signing works
-        guard !config.isLocal else { return }
+        if config.isLocal {
+            installLocalSpawndIfNeeded(deployer)
+            return
+        }
         let key = deployer.spawndHostName ?? connectionKey(for: config)
         guard deployer.spawndInstalled == false, !spawndOffered.contains(key) else { return }
         spawndOffered.insert(key)
         spawndOffer = SpawndOffer(id: key, config: config)
+    }
+
+    /// This Mac gets spawnd too, without asking, though signing already works in the app's
+    /// desktop session: when an app that isn't allowed in the background quits, macOS ends
+    /// every process it started, and a master started from one of its panes stays in its
+    /// coalition however it detaches, so every quit (or update) ended This Mac's sessions.
+    /// Started by spawnd, launchd's, they outlive the app. Sessions started before it keep
+    /// the app's coalition. Never with a scratch home (`CLAUNTTY_LOCAL_HOME`): spawnd's
+    /// launchd label is fixed, and installing it there would replace the real one.
+    private func installLocalSpawndIfNeeded(_ deployer: RtachDeployer) {
+        #if os(macOS)
+        guard deployer.spawndInstalled == false, LocalHost.home == NSHomeDirectory() else { return }
+        Task {
+            do {
+                let output = try await deployer.installSpawnd()
+                Logger.clauntty.info("SessionManager: spawnd install on this Mac: \(output)")
+            } catch {
+                Logger.clauntty.error("SessionManager: spawnd install on this Mac failed: \(error.localizedDescription)")
+            }
+        }
+        #endif
     }
 
     func installSpawnd(_ offer: SpawndOffer) async {
