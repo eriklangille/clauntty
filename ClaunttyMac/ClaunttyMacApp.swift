@@ -9,6 +9,13 @@ struct ClaunttyMacApp: App {
     @StateObject private var window = WindowState()
 
     init() {
+        // Without this, macOS offers codes from Messages ("Fill code 123456") over the terminal,
+        // which it takes for a text field. The first name is the one macOS 27's AppKit reads; the
+        // second is the one Ghostty's own app sets, for macOS 26 (AppDelegate.swift), and 27 ignores it.
+        UserDefaults.standard.register(defaults: [
+            "NSAutoFillHeuristicsEnabled": false,
+            "NSAutoFillHeuristicControllerEnabled": false,
+        ])
         // Ghostty's global state (allocator, logging) must exist before any config or app.
         if ghostty_init(UInt(CommandLine.argc), CommandLine.unsafeArgv) != GHOSTTY_SUCCESS {
             macLog.error("ghostty_init failed")
