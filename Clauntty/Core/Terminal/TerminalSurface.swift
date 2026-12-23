@@ -2565,6 +2565,16 @@ class TerminalSurfaceView: UIView, ObservableObject, UIKeyInput, UITextInputTrai
         }
     }
 
+    /// Start over with a longer replay (Session.onReplayReceived)
+    func startOver(with data: Data) {
+        if heldOutput != nil {
+            heldOutput = [TerminalReplay.reset + data]
+            return
+        }
+        guard let surface = self.surface else { return }
+        terminalIOQueue.async { TerminalReplay.startOver(surface, with: data) }
+    }
+
     /// Prepend scrollback data to the beginning of the terminal's scrollback buffer.
     /// This is used for lazy-loading older scrollback history after the current screen
     /// has been displayed.

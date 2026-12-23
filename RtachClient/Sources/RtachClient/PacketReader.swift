@@ -26,6 +26,8 @@ public enum RtachResponse: Sendable, Equatable {
     /// alternate screen didn't draw when asked (its name, possibly empty), so the screen
     /// stays blank until it does; nil when it drew.
     case ready(notDrawing: String?)
+    /// The terminal data that follows starts the terminal over
+    case replay(ReplayMeta)
 }
 
 /// Frame parser state machine for rtach server responses
@@ -250,6 +252,9 @@ public final class PacketReader {
                 return .ready(notDrawing: nil)
             }
             return .ready(notDrawing: String(decoding: payload.dropFirst(), as: UTF8.self))
+
+        case .replay:
+            return ReplayMeta(from: payload).map { .replay($0) }
         }
     }
 }

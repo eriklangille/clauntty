@@ -158,6 +158,7 @@ final class TerminalViews {
         // Older history from rtach goes above the scrollback; scrolling near the
         // top of it asks for the next page, as on the phone
         session.onScrollbackReceived = { [weak view] data in view?.prependHistory(data) }
+        session.onReplayReceived = { [weak view] data in view?.startOver(with: data) }
         view.onScrollNearTop = { [weak session] in session?.loadMoreScrollbackIfNeeded() }
         // Under a chat the terminal is Claude's input: keys that reach it (it can still have
         // the keyboard just after a reattach) are a line that isn't JSON, and Claude quits

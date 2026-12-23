@@ -323,6 +323,8 @@ struct TerminalView: View {
             surface.prependScrollback(data)
         }
 
+        session.onReplayReceived = { [weak surface] data in surface?.startOver(with: data) }
+
         // Let the voice agent read this tab's text, styling included (to tell
         // dim suggestions from typed text)
         session.readCursorRow = { [weak surface] in surface?.cursorRow() }

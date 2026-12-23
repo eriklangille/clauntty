@@ -59,6 +59,8 @@ public enum ResponseType: UInt8, Sendable {
     /// (2.37.0+) flags u8 (readyFlagNoRedraw) then the program's name.
     /// Only to clients that attached asking for it (`rtach --proxy --ready`).
     case ready = 8
+    /// Start the terminal over with the output that follows (ReplayMeta; rtach 2.46.0)
+    case replay = 9
 }
 
 // MARK: - Protocol Constants
@@ -102,6 +104,9 @@ public enum ProtocolConstants {
 
     /// History page metadata size (start: u64, end: u64, oldest: u64)
     public static let historyMetaSize: Int = 24
+
+    /// request_history flags byte: the client takes `replay` as an answer
+    public static let historyFlagReplay: UInt8 = 1 << 0
 
     /// Handshake flag: the master supports request_history
     public static let handshakeFlagHistory: UInt16 = 1 << 0
@@ -209,6 +214,33 @@ public struct HistoryPageMeta: Sendable, Equatable {
         self.start = u64(0)
         self.end = u64(8)
         self.oldest = u64(16)
+    }
+
+    /// No older history is stored
+    public var reachedOldest: Bool { start <= oldest }
+}
+
+// MARK: - Replay Metadata
+
+/// rtach's answer to requestHistory for output that edits its lines in place, where a
+/// page put above wouldn't fit: the next `length` bytes of terminal data are the output
+/// from `start` to now, for a terminal that starts over. Length 0: leave it as it is, and
+/// ask again with before = start for more.
+public struct ReplayMeta: Sendable, Equatable {
+    public let start: UInt64
+    public let oldest: UInt64
+    public let length: UInt64
+
+    public init(start: UInt64, oldest: UInt64, length: UInt64) {
+        self.start = start
+        self.oldest = oldest
+        self.length = length
+    }
+
+    /// Three u64s, as a history page's
+    public init?(from data: Data) {
+        guard let three = HistoryPageMeta(from: data) else { return nil }
+        self.init(start: three.start, oldest: three.end, length: three.oldest)
     }
 
     /// No older history is stored

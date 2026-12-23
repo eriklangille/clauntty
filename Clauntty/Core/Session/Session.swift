@@ -403,7 +403,10 @@ class Session: ObservableObject, Identifiable {
     private(set) var scrollbackBuffer = Data()
 
     /// Maximum scrollback buffer size (50KB)
-    private let maxScrollbackSize = 50 * 1024
+    /// For a view made after the output came. At least the 1 MB rtach replays of a program
+    /// that edits its lines in place: with less, its edits land on the wrong lines.
+    private let maxScrollbackSize = 2 * 1024 * 1024
+    private let trimmedScrollbackSize = 1024 * 1024 + 64 * 1024
 
     // MARK: - Callbacks
 
@@ -426,6 +429,10 @@ class Session: ObservableObject, Identifiable {
 
     /// Called when old scrollback is received (to prepend to terminal)
     var onScrollbackReceived: ((Data) -> Void)?
+
+    /// The terminal starts over with this output, keeping its place from the bottom
+    /// (TerminalReplay): a longer replay, instead of a page to put above
+    var onReplayReceived: ((Data) -> Void)?
 
     /// Reads the terminal's text with its styling as VT (SGR) sequences: the screen,
     /// or with `true` the scrollback too. Set by the tab's terminal view; nil until
@@ -947,6 +954,12 @@ class Session: ObservableObject, Identifiable {
         }
     }
 
+    /// Keep the most recent output
+    private func trimScrollbackBuffer() {
+        guard scrollbackBuffer.count > maxScrollbackSize else { return }
+        scrollbackBuffer = Data(scrollbackBuffer.suffix(trimmedScrollbackSize))
+    }
+
     /// Forward output to the terminal and keep the bookkeeping that goes with it
     private func writeToTerminal(_ data: Data) {
         let sessionTitle = self.title.prefix(15)
@@ -982,11 +995,7 @@ class Session: ObservableObject, Identifiable {
         // Append to scrollback buffer
         scrollbackBuffer.append(data)
 
-        // Trim if too large (keep most recent data)
-        if scrollbackBuffer.count > maxScrollbackSize {
-            let excess = scrollbackBuffer.count - maxScrollbackSize
-            scrollbackBuffer.removeFirst(excess)
-        }
+        trimScrollbackBuffer()
 
         // A chat pane's events, for the chat drawn over the terminal
         feedChat(data)
@@ -1736,6 +1745,22 @@ extension Session: RtachClient.RtachSessionDelegate {
                     self.requestScrollbackPage()
                 }
             }
+        }
+    }
+
+    /// The output edits its lines in place (Antigravity): older pages above it would be
+    /// copies of the screen, so the terminal starts over with everything from further back
+    nonisolated func rtachSession(_ session: RtachClient.RtachSession, didReceiveReplay meta: RtachClient.ReplayMeta, data: Data) {
+        onMain {
+            Logger.clauntty.debugOnly("Session \(self.id.uuidString.prefix(8)): replay from \(meta.start), \(data.count) bytes, oldest=\(meta.oldest)")
+            self.scrollbackPageRequestPending = false
+            self.historyBefore = meta.start
+            self.scrollbackFullyLoaded = meta.reachedOldest
+            guard !data.isEmpty else { return }
+            self.finishSettling()
+            self.scrollbackBuffer = Data([0x1b, 0x63]) + data
+            self.trimScrollbackBuffer()
+            self.onReplayReceived?(data)
         }
     }
 

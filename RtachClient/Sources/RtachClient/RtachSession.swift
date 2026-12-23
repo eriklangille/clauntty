@@ -14,6 +14,10 @@ public protocol RtachSessionDelegate: AnyObject {
     /// Called when a page of history (requestHistory) is received
     func rtachSession(_ session: RtachSession, didReceiveHistoryPage meta: HistoryPageMeta, data: Data)
 
+    /// Called when a longer replay (instead of a page of history) is all here: `data` is
+    /// the output from `meta.start` to now, for an empty terminal. Empty: nothing changes
+    func rtachSession(_ session: RtachSession, didReceiveReplay meta: ReplayMeta, data: Data)
+
     /// Called when a command is received from server
     func rtachSession(_ session: RtachSession, didReceiveCommand data: Data)
 
@@ -46,6 +50,7 @@ public extension RtachSessionDelegate {
     func rtachSessionLostSync(_ session: RtachSession) {}
     func rtachSessionDidReceiveReady(_ session: RtachSession, notDrawing: String?) {}
     func rtachSession(_ session: RtachSession, didReceiveHistoryPage meta: HistoryPageMeta, data: Data) {}
+    func rtachSession(_ session: RtachSession, didReceiveReplay meta: ReplayMeta, data: Data) {}
     func rtachSession(_ session: RtachSession, didReceivePtySize size: PtySize) {}
 }
 
@@ -87,6 +92,9 @@ public final class RtachSession {
 
     /// Buffer for raw mode data (looking for handshake)
     private var rawBuffer = Data()
+
+    /// A replay whose terminal data is still coming
+    private var replay: (meta: ReplayMeta, data: Data)?
 
     /// Whether we're in framed mode (shorthand)
     public var isFramedMode: Bool {
@@ -132,6 +140,7 @@ public final class RtachSession {
     public func reset() {
         state = .disconnected
         handshake = nil
+        replay = nil
         reader.reset()
         rawBuffer.removeAll()
     }
@@ -139,6 +148,7 @@ public final class RtachSession {
     /// Mark session as connected (enters raw mode)
     public func connect() {
         state = .rawMode
+        replay = nil
         reader.reset()
         rawBuffer.removeAll()
     }
@@ -268,6 +278,14 @@ public final class RtachSession {
     /// Handle parsed response
     private func handleResponse(_ response: RtachResponse) {
         switch response {
+        case .replay(let meta):
+            replay = (meta, Data())
+            finishReplayIfComplete()
+
+        case .terminalData(let data) where replay != nil:
+            replay?.data.append(data)
+            finishReplayIfComplete()
+
         case .terminalData(let data):
             delegate?.rtachSession(self, didReceiveTerminalData: data)
 
@@ -296,6 +314,12 @@ public final class RtachSession {
         case .ready(let notDrawing):
             delegate?.rtachSessionDidReceiveReady(self, notDrawing: notDrawing)
         }
+    }
+
+    private func finishReplayIfComplete() {
+        guard let replay, UInt64(replay.data.count) >= replay.meta.length else { return }
+        self.replay = nil
+        delegate?.rtachSession(self, didReceiveReplay: replay.meta, data: replay.data)
     }
 
     // MARK: - Outgoing Data

@@ -112,18 +112,20 @@ public enum PacketWriter {
         return packet
     }
 
-    /// Create a legacy scrollback request (requests all at once)
     /// Request a page of history ending at `before` (absolute stream position, or
-    /// ProtocolConstants.historyBeforeReplay)
+    /// ProtocolConstants.historyBeforeReplay), or a longer `replay` where a page won't do
+    /// (masters before 2.46.0 ignore the flags byte and send a page)
     public static func historyRequest(before: UInt64, limit: UInt32) -> Data {
-        var packet = Data(capacity: ProtocolConstants.clientHeaderSize + 12)
+        var packet = Data(capacity: ProtocolConstants.clientHeaderSize + 13)
         packet.append(MessageType.requestHistory.rawValue)
-        packet.append(12)
+        packet.append(13)
         withUnsafeBytes(of: before.littleEndian) { packet.append(contentsOf: $0) }
         withUnsafeBytes(of: limit.littleEndian) { packet.append(contentsOf: $0) }
+        packet.append(ProtocolConstants.historyFlagReplay)
         return packet
     }
 
+    /// Create a legacy scrollback request (requests all at once)
     public static func scrollbackRequest() -> Data {
         var packet = Data(capacity: ProtocolConstants.clientHeaderSize)
         packet.append(MessageType.requestScrollback.rawValue)

@@ -59,7 +59,7 @@ final class RtachSessionTests: XCTestCase {
         XCTAssertTrue(session.supportsHistory)
 
         session.requestHistory(before: ProtocolConstants.historyBeforeReplay, limit: 16384)
-        XCTAssertEqual(delegate.sentData, [Data([11, 12] + [UInt8](repeating: 0xff, count: 8) + [0x00, 0x40, 0, 0])])
+        XCTAssertEqual(delegate.sentData, [Data([11, 13] + [UInt8](repeating: 0xff, count: 8) + [0x00, 0x40, 0, 0, 1])])
 
         var payload = Data()
         for value: UInt64 in [4096, 20480, 1024] {
@@ -73,6 +73,32 @@ final class RtachSessionTests: XCTestCase {
         XCTAssertEqual(page.meta, HistoryPageMeta(start: 4096, end: 20480, oldest: 1024))
         XCTAssertFalse(page.meta.reachedOldest)
         XCTAssertEqual(page.data, Data("line 1\r\nline 2\r\n".utf8))
+    }
+
+    func testReplayIsHandedOverWhole() {
+        session.connect()
+        session.processIncomingData(makeHandshake(flags: ProtocolConstants.handshakeFlagHistory))
+        func replayFrame(_ values: [UInt64]) -> Data {
+            var payload = Data()
+            for value in values { withUnsafeBytes(of: value.littleEndian) { payload.append(contentsOf: $0) } }
+            return makeFrame(type: .replay, payload: payload)
+        }
+
+        session.processIncomingData(replayFrame([4096, 1024, 10]))
+        session.processIncomingData(makeFrame(type: .terminalData, payload: Data("hello ".utf8)))
+        XCTAssertTrue(delegate.replays.isEmpty)
+        session.processIncomingData(makeFrame(type: .terminalData, payload: Data("term".utf8)))
+        XCTAssertEqual(delegate.replays.count, 1)
+        XCTAssertEqual(delegate.replays[0].meta, ReplayMeta(start: 4096, oldest: 1024, length: 10))
+        XCTAssertEqual(delegate.replays[0].data, Data("hello term".utf8))
+        XCTAssertTrue(delegate.terminalData.isEmpty)
+
+        // What follows is output as usual, also after an empty one
+        session.processIncomingData(replayFrame([4096, 4096, 0]))
+        XCTAssertEqual(delegate.replays.count, 2)
+        XCTAssertTrue(delegate.replays[1].meta.reachedOldest)
+        session.processIncomingData(makeFrame(type: .terminalData, payload: Data("more".utf8)))
+        XCTAssertEqual(delegate.terminalData, [Data("more".utf8)])
     }
 
     // MARK: - Initial State
@@ -493,6 +519,7 @@ final class MockDelegate: RtachSessionDelegate {
     var scrollbackData: [Data] = []
     var scrollbackPages: [(meta: ScrollbackPageMeta, data: Data)] = []
     var historyPages: [(meta: HistoryPageMeta, data: Data)] = []
+    var replays: [(meta: ReplayMeta, data: Data)] = []
     var commands: [Data] = []
     var sentData: [Data] = []
     var idleCount: Int = 0
@@ -507,6 +534,10 @@ final class MockDelegate: RtachSessionDelegate {
 
     func rtachSession(_ session: RtachSession, didReceiveScrollbackPage meta: ScrollbackPageMeta, data: Data) {
         scrollbackPages.append((meta, data))
+    }
+
+    func rtachSession(_ session: RtachSession, didReceiveReplay meta: ReplayMeta, data: Data) {
+        replays.append((meta, data))
     }
 
     func rtachSession(_ session: RtachSession, didReceiveHistoryPage meta: HistoryPageMeta, data: Data) {

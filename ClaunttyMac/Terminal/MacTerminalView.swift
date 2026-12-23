@@ -140,6 +140,16 @@ final class MacTerminalView: NSView, NSTextInputClient {
         }
     }
 
+    /// Start over with a longer replay (Session.onReplayReceived)
+    func startOver(with data: Data) {
+        if heldOutput != nil {
+            heldOutput = [TerminalReplay.reset + data]
+            return
+        }
+        guard let surface else { return }
+        outputQueue.async { TerminalReplay.startOver(surface, with: data) }
+    }
+
     /// Run a Ghostty keybinding action (`copy_to_clipboard`, `set_font_size:14`...).
     @discardableResult
     func perform(_ action: String) -> Bool {
