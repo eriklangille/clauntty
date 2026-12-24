@@ -127,7 +127,7 @@ class RtachDeployer {
     /// 2.8.0 - request_history: history paged backwards by stream position, line-aligned, without alternate-screen output
     /// 2.8.2 - Fix: restore mouse/bracketed-paste/focus/cursor-key modes on attach (TUI stopped taking clicks after reconnect)
     /// 2.9.0 - `clauntty` command (open/forward/tab/show/status) reaching the active session from any shell; exits on SIGTERM
-    static let expectedVersion = "2.46.0"
+    static let expectedVersion = "2.46.1"
 
     /// Unique client ID for this app instance (prevents duplicate connections from same device)
     /// Generated once and stored in UserDefaults - no device info leaves the app
@@ -670,9 +670,11 @@ printf '\033[H\033[2J\033[3J'
     // and config.toml (including any existing notify command) alone.
     static func addingCodexHooks(to settings: [String: Any]) -> [String: Any]? {
         let command = "~/.clauntty/bin/clauntty agent-state --agent codex"
-        let events = [
+        // Not PermissionRequest (removed where an older app added it): it also runs for
+        // requests Codex's automatic review approves. rtach reads the title instead.
+        let events: [String: String?] = [
             "SessionStart": "idle", "UserPromptSubmit": "working",
-            "PreToolUse": "working", "PermissionRequest": "blocked",
+            "PreToolUse": "working", "PermissionRequest": nil,
             "PostToolUse": "unblock", "Stop": "done",
             "Interrupt": "idle", "SessionEnd": "end",
         ]
@@ -687,8 +689,8 @@ printf '\033[H\033[2J\033[3J'
                 if kept.isEmpty { groups.remove(at: index) }
                 else { groups[index]["hooks"] = kept }
             }
-            groups.append(["hooks": [["type": "command", "command": "\(command) \(state)"]]])
-            hooks[event] = groups
+            if let state { groups.append(["hooks": [["type": "command", "command": "\(command) \(state)"]]]) }
+            hooks[event] = groups.isEmpty ? nil : groups
         }
         var result = settings
         result["hooks"] = hooks
